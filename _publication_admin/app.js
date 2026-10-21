@@ -113,6 +113,16 @@ function openPaper(category = 'conference', index = null) {
   $('pdf').value = paper.link ? paper.link + '.pdf' : '';
   $('venue').value = paper.conference || paper.journal || paper.institution || '';
   $('citation').value = paper.citation || '';
+  $('status').value = paper.status || '';
+  $('superseded-by').replaceChildren(new Option('None — use this paper’s PDF', ''));
+  for (const [group, label] of Object.entries(categories)) {
+    if (group === 'working') continue; // Working labels are intentionally renumbered.
+    (state.data[group] || []).forEach((candidate, i) => {
+      if (group === category && i === index) return;
+      $('superseded-by').add(new Option(`${paperId(group, candidate, i)} · ${candidate.title} · ${candidate.journal || candidate.conference || label}`, paperId(group, candidate, i)));
+    });
+  }
+  $('superseded-by').value = paper.superseded_by || '';
   suggestedCitation = '';
   for (const field of ['special', 'special-latex', 'note']) $(field).value = paper[field] || '';
   $('author-order').value = paper.alphabetical ? 'alphabetical' : paper.random ? 'random' : 'custom';
@@ -136,6 +146,8 @@ function updateCategory() {
   $('year-label').hidden = category === 'working';
   $('year').required = ['conference', 'theses', 'unpublished'].includes(category);
   $('year-help').hidden = category !== 'journal';
+  $('status-label').hidden = category !== 'journal';
+  $('status').disabled = category !== 'journal';
   $('note-label').hidden = category !== 'working';
   $('extra-fields').hidden = ['working', 'theses'].includes(category);
   $('special-latex').parentElement.hidden = category !== 'conference';
@@ -188,6 +200,8 @@ function updatePreview() {
   const category = $('category').value;
   const venue = $('venue').value;
   $('preview-venue').textContent = category === 'theses' ? `PhD thesis${venue ? ', ' + venue : ''} · ${$('year').value}` : category === 'working' ? $('note').value || 'Working paper' : `${venue || categories[category]}${$('year').value ? ' · ' + $('year').value : ' · Forthcoming'}`;
+  if (category === 'journal' && $('status').value === 'forthcoming') $('preview-venue').textContent += ' · forthcoming';
+  $('preview-version').textContent = $('superseded-by').value ? `Superseded by ${$('superseded-by').value}` : '';
   const file = $('pdf').value;
   $('pdf-preview').hidden = !state.files.includes(file);
   $('pdf-preview').href = '/pdf/' + encodeURIComponent(file);
@@ -196,6 +210,8 @@ function paperFromForm() {
   const category = $('category').value;
   const paper = {title: $('title').value.trim(), link: $('pdf').value.trim().replace(/\.pdf$/, ''), authors: [...draftAuthors]};
   if (category !== 'working' && $('year').value.trim()) paper.year = $('year').value.trim();
+  if (category === 'journal' && $('status').value) paper.status = $('status').value;
+  if ($('superseded-by').value) paper.superseded_by = $('superseded-by').value;
   const venueKey = {conference: 'conference', journal: 'journal', theses: 'institution'}[category];
   if (venueKey) paper[venueKey] = $('venue').value.trim();
   if (category === 'conference') paper.citation = $('citation').value.trim();

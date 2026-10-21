@@ -6,14 +6,14 @@
   {% assign title = post.title %}
 {% endif %}
 
-<li class="publication-item">
+<li class="publication-item"{% if post.paper_id %} id="publication-{{ post.paper_id }}"{% endif %}>
   {% if post.paper_id %}
     <div class="publication-id">{{ post.paper_id }}</div>
   {% endif %}
   <div class="publication-content">
     <div class="publication-title">
       {{ title }}
-      {% if post.link %}
+      {% if post.link and post.superseded_by == nil %}
         <a href="/files/{{ post.link }}" class="pdf-link-badge" target="_blank">PDF</a>
       {% endif %}
     </div>
@@ -22,6 +22,9 @@
     </div>
     <div class="publication-citation">
       {{ post.citation | markdownify | remove: "<p>" | remove: "</p>" }}
+      {% if post.superseded_by %}
+        <span class="publication-version"> · Superseded by <a href="#publication-{{ post.superseded_by }}">{{ post.superseded_by }}</a></span>
+      {% endif %}
       {% if post.special %}
         <span class="publication-special">{{ post.special | markdownify | remove: "<p>" | remove: "</p>" | remove: "<strong>" | remove: "</strong>" }}</span>
       {% endif %}

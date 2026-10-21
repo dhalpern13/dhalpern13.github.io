@@ -33,6 +33,35 @@ unpublished = all_data['unpublished']
 journal = all_data['journal']
 theses = all_data.get('theses', [])
 
+# Resolve version relationships before writing any generated files.
+papers_by_id = {}
+for group, prefix in [('conference', 'C'), ('journal', 'J'), ('working', 'W'), ('unpublished', 'U'), ('theses', 'T')]:
+	entries = all_data.get(group, [])
+	for i, paper in enumerate(entries):
+		papers_by_id[paper.get('paper_id', f'{prefix}{len(entries) - i}')] = paper
+
+def current_version(paper):
+	seen = set()
+	while paper.get('superseded_by'):
+		target = paper['superseded_by']
+		if target in seen:
+			raise ValueError('Superseded by relationships cannot form a cycle.')
+		seen.add(target)
+		if target not in papers_by_id:
+			raise ValueError(f'Superseded by publication {target} does not exist. Update its references first.')
+		paper = papers_by_id[target]
+	return paper
+
+def website_pdf(paper):
+	latest = current_version(paper)
+	result = {'link': latest['link'] + '.pdf'}
+	if latest is not paper:
+		result['superseded_by'] = next(key for key, value in papers_by_id.items() if value is latest)
+	return result
+
+for paper in papers_by_id.values():
+	current_version(paper)
+
 def convert_website_author(author_string):
 	if author_string == 'me':
 		return 'Daniel Halpern'
@@ -60,7 +89,7 @@ def website_citation(paper):
 	return f'*{paper["conference"]} {paper["year"]}*'
 
 def website_journal_citation(paper):
-	return f'*{paper["journal"]}*'
+	return f'*{paper["journal"]}*' + (', forthcoming' if paper.get('status') == 'forthcoming' else '')
 
 def order_prefix(paper):
 	if 'alphabetical' in paper:
@@ -87,6 +116,8 @@ def resume_citation(paper):
 
 def journal_citation(paper):
 	beginning_citation = f"In \\textit{{{paper['journal']}}}"
+	if paper.get('status') == 'forthcoming':
+		return f"{beginning_citation}. Forthcoming."
 	if 'year' in paper:
 		return f"{beginning_citation}, {paper['year']}."
 	else:
@@ -104,7 +135,7 @@ for i, paper in enumerate(conference):
 		'title': paper['title'],
 		'citation': website_citation(paper),
 		'authors': author_list(paper['authors'], convert_website_author),
-		'link': f"{paper['link']}.pdf",
+		**website_pdf(paper),
 		'paper_id': paper.get('paper_id', f"C{len(conference) - i}"),
 	}
 	if 'special' in paper:
@@ -118,7 +149,7 @@ for i, paper in enumerate(unpublished):
 	unpublished_out.append({
 		'title': paper['title'],
 		'authors': author_list(paper['authors'], convert_website_author),
-		'link': f"{paper['link']}.pdf",
+		**website_pdf(paper),
 		'paper_id': paper.get('paper_id', f"U{len(unpublished) - i}"),
 	})
 write_yaml(UNPUBLISHED_PAPER_FILE, unpublished_out)
@@ -128,7 +159,7 @@ for i, paper in enumerate(working):
 	entry = {
 		'title': paper['title'],
 		'authors': author_list(paper['authors'], convert_website_author),
-		'link': f"{paper['link']}.pdf",
+		**website_pdf(paper),
 		'paper_id': f"W{len(working) - i}",
 	}
 	if 'note' in paper:
@@ -142,7 +173,7 @@ for i, paper in enumerate(journal):
 		'title': paper['title'],
 		'authors': author_list(paper['authors'], convert_website_author),
 		'citation': website_journal_citation(paper),
-		'link': f"{paper['link']}.pdf",
+		**website_pdf(paper),
 		'paper_id': paper.get('paper_id', f"J{len(journal) - i}"),
 	})
 write_yaml(JOURNAL_PAPER_FILE, journal_out)
@@ -153,7 +184,7 @@ for i, paper in enumerate(journal):
 		'title': paper['title'],
 		'authors': author_list(paper['authors'], convert_website_author),
 		'citation': website_journal_citation(paper),
-		'link': f"{paper['link']}.pdf",
+		**website_pdf(paper),
 		'year': paper.get('year', '') or 'Forthcoming',
 		'paper_id': paper.get('paper_id', f"J{len(journal) - i}"),
 	}
@@ -166,7 +197,7 @@ for i, paper in enumerate(conference):
 		'title': paper['title'],
 		'authors': author_list(paper['authors'], convert_website_author),
 		'citation': website_citation(paper),
-		'link': f"{paper['link']}.pdf",
+		**website_pdf(paper),
 		'year': paper.get('year', '') or 'Forthcoming',
 		'paper_id': paper.get('paper_id', f"C{len(conference) - i}"),
 	}
@@ -179,7 +210,7 @@ for i, paper in enumerate(unpublished):
 		'title': paper['title'],
 		'authors': author_list(paper['authors'], convert_website_author),
 		'citation': 'Unpublished manuscript',
-		'link': f"{paper['link']}.pdf",
+		**website_pdf(paper),
 		'year': paper.get('year', '') or '2021',
 		'paper_id': paper.get('paper_id', f"U{len(unpublished) - i}"),
 	}
@@ -192,7 +223,7 @@ for i, paper in enumerate(theses):
 		'title': paper['title'],
 		'authors': author_list(paper['authors'], convert_website_author),
 		'citation': f"*PhD thesis, {paper['institution']}*",
-		'link': f"{paper['link']}.pdf",
+		**website_pdf(paper),
 		'year': paper['year'],
 		'paper_id': paper.get('paper_id', f"T{len(theses) - i}"),
 	})
@@ -205,7 +236,7 @@ write_yaml(COMBINED_PAPER_FILE, combined)
 
 with open(RESUME_PUBLICATIONS_FILE, 'w') as f:
 	for paper in conference:
-		f.write(f"\\item \\websitelink{{{paper['link']}}}{{{paper['title']}}}.\\\\{order_prefix(paper)}{author_list(paper['authors'], convert_resume_author)}. \\\\{resume_citation(paper)}\n\n")
+		f.write(f"\\item \\websitelink{{{current_version(paper)['link']}}}{{{paper['title']}}}.\\\\{order_prefix(paper)}{author_list(paper['authors'], convert_resume_author)}. \\\\{resume_citation(paper)}\n\n")
 
 
 with open(RESUME_WORKING_FILE, 'w') as f:
@@ -214,11 +245,11 @@ with open(RESUME_WORKING_FILE, 'w') as f:
 			note = f" \\textit{{{paper['note']}}}."
 		else:
 			note = ''
-		f.write(f"\\item \\websitelink{{{paper['link']}}}{{{paper['title']}}}.\\\\{order_prefix(paper)}{author_list(paper['authors'], convert_resume_author)}. {note}\n\n")
+		f.write(f"\\item \\websitelink{{{current_version(paper)['link']}}}{{{paper['title']}}}.\\\\{order_prefix(paper)}{author_list(paper['authors'], convert_resume_author)}. {note}\n\n")
 
 with open(RESUME_JOURNAL_FILE, 'w') as f:
 	for paper in journal:
-		f.write(f"\\item \\websitelink{{{paper['link']}}}{{{paper['title']}}}.\\\\{order_prefix(paper)}{author_list(paper['authors'], convert_resume_author)}.\\\\{journal_citation(paper)}\n\n")
+		f.write(f"\\item \\websitelink{{{current_version(paper)['link']}}}{{{paper['title']}}}.\\\\{order_prefix(paper)}{author_list(paper['authors'], convert_resume_author)}.\\\\{journal_citation(paper)}\n\n")
 
 
 

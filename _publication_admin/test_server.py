@@ -55,6 +55,31 @@ class StoreTests(unittest.TestCase):
         ids = [p['paper_id'] for p in papers]
         self.assertEqual(len(ids), len(set(ids)))
 
+    def test_version_links_status_and_reference_protection(self):
+        data = self.store.state()['data']
+        index = next(i for i, p in enumerate(data['conference']) if p['link'] == 'ef-beyond-additive')
+        paper = copy.deepcopy(data['conference'][index])
+        self.change(action='save', category='conference', index=index, paper=paper)
+        rendered = yaml.safe_load((self.root / '_data/papers.yml').read_text())
+        old = next(p for p in rendered if p['paper_id'] == paper['paper_id'])
+        self.assertEqual(old['link'], 'ef-beyond-additive-or.pdf')
+        self.assertEqual(old['superseded_by'], 'J5')
+        new = next(p for p in rendered if p['paper_id'] == 'J5')
+        self.assertEqual(new['year'], '2026')
+        self.assertEqual(new['citation'], '*Operations Research*, forthcoming')
+        before = self.store.source.read_bytes()
+        with self.assertRaisesRegex(ValueError, 'does not exist'):
+            self.change(action='delete', category='journal', index=0)
+        self.assertEqual(before, self.store.source.read_bytes())
+        journal = copy.deepcopy(data['journal'][0])
+        journal['superseded_by'] = paper['paper_id']
+        with self.assertRaisesRegex(ValueError, 'cycle'):
+            self.change(action='save', category='journal', index=0, paper=journal)
+        paper.pop('superseded_by')
+        self.change(action='save', category='conference', index=index, paper=paper)
+        rendered = yaml.safe_load((self.root / '_data/papers.yml').read_text())
+        self.assertEqual(next(p for p in rendered if p['paper_id'] == paper['paper_id'])['link'], 'ef-beyond-additive.pdf')
+
     def test_crud_stable_labels_and_pdf_preservation(self):
         original = self.store.state()['data']['conference']
         paper = copy.deepcopy(original[0])

@@ -76,6 +76,8 @@ class PublicationStore:
                 raise ValueError(f"Invalid value for {key}.")
         if paper.get("year") and not re.fullmatch(r"\d{4}", paper["year"]):
             raise ValueError("Use a four-digit year.")
+        if paper.get("status") and (category != "journal" or paper["status"] != "forthcoming"):
+            raise ValueError("Choose a valid journal publication status.")
         authors = paper.get("authors")
         if not isinstance(authors, list) or not authors or any(not isinstance(a, str) for a in authors):
             raise ValueError("Choose at least one author.")
@@ -134,7 +136,7 @@ class PublicationStore:
                         raise ValueError("Invalid publication.")
                     paper = dict(data[original][index]) if index is not None else {}
                     # Explicitly removed optional fields; all other metadata is preserved.
-                    for key in ("alphabetical", "random", "special", "special-latex", "note", "year", "conference", "citation", "journal", "institution"):
+                    for key in ("alphabetical", "random", "special", "special-latex", "note", "year", "conference", "citation", "journal", "institution", "status", "superseded_by"):
                         if key not in submitted:
                             paper.pop(key, None)
                     paper.update(submitted)

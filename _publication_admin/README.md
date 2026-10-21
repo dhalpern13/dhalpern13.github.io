@@ -10,6 +10,8 @@ Open <http://127.0.0.1:4001/>. The dashboard uses the existing Python environmen
 
 - Search publications by title, author, venue, year, or label.
 - Add, edit, delete, or change the type of a publication.
+- For an accepted journal article, choose **Forthcoming (accepted)** and enter the acceptance year. It appears within that year with “forthcoming” in the citation; switch to Published and the official year when available.
+- Use **Superseded by** to retain an older citation while replacing its PDF button with a “Superseded by J5” note (using the target’s label). The label links to the newer entry on the same page. Original PDF files remain available at their existing URLs. The résumé source also uses the newer download. Clear the selector to restore the original link. Referenced entries cannot be deleted until their references are updated, and circular relationships are rejected. Working papers are not offered as targets because their labels are renumbered.
 - Search existing PDFs in `files/`. Put a new PDF there, then click **Reload data & PDFs** before starting a draft.
 - Pick an existing conference, journal, or institution, or type a new one.
 - Conference names and editions fill automatically from the official references in `conferences.json`, checked on 2026-09-19. The lookup covers EC, ICML, NeurIPS, AAAI, IJCAI, WINE, FOCS, SAGT, WWW, and EAAMO, and works offline after startup. Other years use `reference edition + selected year − reference year`, assuming an annual conference as requested. Each suggestion shows its reference link and whether it was inferred.

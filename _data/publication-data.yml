@@ -191,6 +191,19 @@ theses:
     year: '2025'
 
 journal:
+  - title: On the Existence of Envy-Free Allocations Beyond Additive Valuations
+    authors:
+    - gerdus
+    - me
+    - alex
+    - paritosh
+    link: ef-beyond-additive-or
+    year: '2026'
+    alphabetical: true
+    paper_id: J5
+    journal: Operations Research
+    status: forthcoming
+
   - title: 'AI Alignment from Social Choice Perspectives'
     authors:
       - 'me'
@@ -200,6 +213,7 @@ journal:
       - 'itai'
       - 'shirley'
     link: 'sc4ai'
+    paper_id: J4
     journal: 'SIGecom Exchanges'
     year: '2026'
     alphabetical: True
@@ -213,6 +227,7 @@ journal:
       - 'jamie'
       - 'manuel'
     link: 'representation-journal'
+    paper_id: J3
     journal: 'Theory and Decision'
     year: '2026'
     alphabetical: True
@@ -224,6 +239,7 @@ journal:
       - 'alex'
     journal: 'Operations Research'
     link: 'dynamic-fair-division-or'
+    paper_id: J2
     year: '2025'
     alphabetical: True
     
@@ -237,6 +253,7 @@ journal:
       - 'ariel'
       - 'manon'
     link: 'ld-journal'
+    paper_id: J1
     journal: 'Management Science'
     year: '2025'
     alphabetical: True
@@ -405,6 +422,7 @@ conference:
   year: '2024'
   alphabetical: true
   paper_id: C17
+  superseded_by: J5
 - title: Metric Distortion with Elicited Pairwise Comparisons
   authors:
   - soroush
@@ -466,6 +484,7 @@ conference:
   year: '2023'
   alphabetical: true
   paper_id: C12
+  superseded_by: J1
 - title: Representation with Incomplete Votes
   authors:
   - me
@@ -479,6 +498,7 @@ conference:
   year: '2023'
   alphabetical: true
   paper_id: C11
+  superseded_by: J3
 - title: Dynamic Fair Division with Partial Information
   authors:
   - gerdus
@@ -490,6 +510,7 @@ conference:
   year: '2022'
   alphabetical: true
   paper_id: C10
+  superseded_by: J2
 - title: 'Liquid Democracy in Practice: An Empirical Analysis of its Epistemic Performance'
   authors:
   - manon
@@ -501,6 +522,7 @@ conference:
   citation: 2nd ACM conference on Equity and Access in Algorithms, Mechanisms, Optimization
   year: '2022'
   paper_id: C9
+  superseded_by: J1
 - title: Distortion in Voting with Top-t Preferences
   authors:
   - allan
